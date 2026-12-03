@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Glass — 暗色玻璃拟态演示</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" />
+<style>
+  :root{
+    --bg:#07080d;
+    --txt:#eef1f8;
+    --sub:#9aa3b8;
+    --line:rgba(255,255,255,.10);
+    --glass:rgba(255,255,255,.055);
+    --accent:#7c9cff;
+    --accent2:#c084fc;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:'Inter','Noto Sans SC',-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;
+    background:var(--bg);
+    color:var(--txt);
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+    line-height:1.6;
+  }
+
+  /* 背景光斑 */
+  .blobs{position:fixed;inset:0;z-index:-1;overflow:hidden}
+  .blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:.55}
+  .b1{width:520px;height:520px;background:#4a5cff;top:-160px;left:-120px}
+  .b2{width:460px;height:460px;background:#a855f7;top:12%;right:-140px;opacity:.42}
+  .b3{width:380px;height:380px;background:#06b6d4;bottom:-120px;left:28%;opacity:.32}
+  .grid{
+    position:fixed;inset:0;z-index:-1;
+    background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
+    background-size:64px 64px;
+    mask-image:radial-gradient(ellipse at 50% 30%,#000 30%,transparent 78%);
+  }
+
+  .wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+
+  /* 导航 */
+  header{position:sticky;top:0;z-index:50;padding:14px 0;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+    background:linear-gradient(180deg,rgba(7,8,13,.82),rgba(7,8,13,.35));border-bottom:1px solid var(--line)}
+  .nav{display:flex;align-items:center;justify-content:space-between}
+  .brand{display:flex;align-items:center;gap:10px}
+  .dot{width:11px;height:11px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 0 14px var(--accent)}
+  .brand span{font-weight:600;letter-spacing:.06em;font-size:14px}
+  .nav-links{display:flex;gap:22px}
+  .nav-links a{color:var(--sub);text-decoration:none;font-size:13.5px;transition:color .25s}
+  .nav-links a:hover{color:#fff}
+
+  /* Hero */
+  .hero{padding:110px 0 80px;text-align:center}
+  .tag{
+    display:inline-flex;align-items:center;gap:8px;
+    padding:7px 15px;border-radius:999px;font-size:12.5px;color:#cfd7f6;
+    background:rgba(255,255,255,.05);border:1px solid var(--line);
+    -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);margin-bottom:28px;
+  }
+  .tag i{width:6px;height:6px;border-radius:50%;background:#4ade80;box-shadow:0 0 10px #4ade80}
+  h1{
+    font-size:clamp(34px,6.2vw,66px);line-height:1.12;font-weight:600;letter-spacing:-.02em;
+    background:linear-gradient(120deg,#fff 22%,#b9c6ff 56%,#d3b6ff 88%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .hero p{max-width:600px;margin:22px auto 0;color:var(--sub);font-size:16px}
+  .cta{display:flex;gap:14px;justify-content:center;margin-top:38px;flex-wrap:wrap}
+  .btn{
+    padding:13px 26px;border-radius:14px;font-size:14.5px;font-weight:500;text-decoration:none;
+    border:1px solid var(--line);transition:transform .25s,box-shadow .25s,background .25s;
+    display:inline-flex;align-items:center;gap:8px;
+  }
+  .btn-main{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#08090f;border:none;
+    box-shadow:0 10px 34px rgba(124,156,255,.28)}
+  .btn-main:hover{transform:translateY(-2px);box-shadow:0 16px 40px rgba(124,156,255,.4)}
+  .btn-ghost{background:rgba(255,255,255,.04);color:#dde3f5;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+  .btn-ghost:hover{background:rgba(255,255,255,.09);transform:translateY(-2px)}
+
+  /* 玻璃卡片 */
+  section{padding:16px 0 72px}
+  .sec-head{margin-bottom:34px}
+  .sec-head span.kicker{font-size:12px;letter-spacing:.18em;color:#7f8aa6;text-transform:uppercase}
+  .sec-head h2{font-size:26px;font-weight:600;margin-top:10px;letter-spacing:-.01em}
+  .sec-head p{color:var(--sub);font-size:14.5px;margin-top:8px;max-width:560px}
+
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(255px,1fr));gap:20px}
+  .card{
+    position:relative;padding:26px 24px 28px;border-radius:20px;
+    background:linear-gradient(160deg,rgba(255,255,255,.085),rgba(255,255,255,.028));
+    border:1px solid rgba(255,255,255,.12);
+    -webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%);
+    box-shadow:0 18px 44px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.16);
+    transition:transform .35s cubic-bezier(.2,.8,.2,1),border-color .35s,box-shadow .35s;
+    overflow:hidden;
+  }
+  .card:before{
+    content:"";position:absolute;top:0;left:0;right:0;height:1px;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);
+  }
+  .card:hover{transform:translateY(-6px);border-color:rgba(160,180,255,.34);
+    box-shadow:0 26px 60px rgba(0,0,0,.55),0 0 0 1px rgba(150,170,255,.16)}
+  .ico{
+    width:42px;height:42px;border-radius:12px;display:grid;place-items:center;
+    background:linear-gradient(140deg,rgba(124,156,255,.28),rgba(192,132,252,.24));
+    border:1px solid rgba(255,255,255,.16);margin-bottom:16px;font-size:19px;
+  }
+  .card h3{font-size:16.5px;font-weight:600;margin-bottom:8px}
+  .card p{font-size:13.8px;color:var(--sub)}
+
+  /* 数据条 */
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:18px;margin-top:6px}
+  .stat{
+    padding:24px;border-radius:18px;background:rgba(255,255,255,.045);border:1px solid var(--line);
+    -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);text-align:center;
+  }
+  .stat b{display:block;font-size:30px;font-weight:600;letter-spacing:-.02em;
+    background:linear-gradient(135deg,#fff,#9fb2ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .stat span{font-size:12.5px;color:#8d96ad}
+
+  /* 代码面板 */
+  .panel{
+    border-radius:20px;border:1px solid var(--line);overflow:hidden;
+    background:rgba(255,255,255,.04);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+    box-shadow:0 20px 50px rgba(0,0,0,.4);
+  }
+  .panel-bar{display:flex;align-items:center;gap:8px;padding:13px 18px;border-bottom:1px solid var(--line);
+    background:rgba(255,255,255,.03)}
+  .panel-bar i{width:9px;height:9px;border-radius:50%;background:#3f4557}
+  .panel-bar i:nth-child(1){background:#ff5f57}
+  .panel-bar i:nth-child(2){background:#febc2e}
+  .panel-bar i:nth-child(3){background:#28c840}
+  .panel-bar em{margin-left:10px;font-style:normal;font-size:12px;color:#79839a}
+  .panel pre{padding:22px 20px;font-size:13.2px;line-height:1.85;overflow-x:auto;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .cmt{color:#5f6a80}
+  .key{color:#9db4ff}
+  .val{color:#a7e8bd}
+  .prop{color:#e8c58c}
+
+  footer{border-top:1px solid var(--line);padding:34px 0 46px;margin-top:40px}
+  footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+  footer span{font-size:12.5px;color:#6f7890}
+
+  @media(max-width:640px){
+    .nav-links{gap:14px}
+    .nav-links a{font-size:12px}
+    .hero{padding:80px 0 56px}
+    .cards{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<div class="blobs">
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+  <div class="blob b3"></div>
+</div>
+<div class="grid"></div>
+
+<header>
+  <div class="wrap nav">
+    <div class="brand"><span class="dot"></span><span>GLASS</span></div>
+    <nav class="nav-links">
+      <a href="#features">特性</a>
+      <a href="#data">数据</a>
+      <a href="#code">代码</a>
+    </nav>
+  </div>
+</header>
+
+<!-- ===== Hero ===== -->
+<div class="hero wrap">
+  <div class="tag"><i></i><span>单页演示 · 纯 HTML 单文件</span></div>
+  <h1>把光做成玻璃<br />把玻璃做成界面</h1>
+  <p>暗色底、模糊层、边缘高光——一页讲清玻璃拟态的三个要素。没有框架、没有构建，打开即看。</p>
+  <div class="cta">
+    <a class="btn btn-main" href="#features">开始预览 →</a>
+    <a class="btn btn-ghost" href="#code">查看样式代码</a>
+  </div>
+</div>
+
+<!-- ===== 特性 ===== -->
+<section id="features" class="wrap">
+  <div class="sec-head">
+    <span class="kicker">Features</span>
+    <h2>玻璃质感的四层结构</h2>
+    <p>半透明填充只是起点，真正让它像玻璃的是模糊、边框和投影三者的配合。</p>
+  </div>
+  <div class="cards">
+    <div class="card">
+      <div class="ico">◐</div>
+      <h3>半透明底</h3>
+      <p>白色 5%–9% 的填充，让背后的光斑透进来，同时保持文字对比度。</p>
+    </div>
+    <div class="card">
+      <div class="ico">❋</div>
+      <h3>背景模糊</h3>
+      <p>backdrop-filter 让下层色块柔化，形成真实的磨砂观感。</p>
+    </div>
+    <div class="card">
+      <div class="ico">▭</div>
+      <h3>边缘高光</h3>
+      <p>顶部 1px 渐隐白线 + 内侧阴影，模拟玻璃厚边的反射。</p>
+    </div>
+    <div class="card">
+      <div class="ico">◈</div>
+      <h3>环境投影</h3>
+      <p>大范围低透明度的黑色投影，把卡片从背景中抬起。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 数据 ===== -->
+<section id="data" class="wrap">
+  <div class="sec-head">
+    <span class="kicker">Numbers</span>
+    <h2>一页的体积</h2>
+  </div>
+  <div class="stats">
+    <div class="stat"><b>1</b><span>单个 HTML 文件</span></div>
+    <div class="stat"><b>0</b><span>构建依赖</span></div>
+    <div class="stat"><b>100%</b><span>响应式适配</span></div>
+    <div class="stat"><b>&lt;30KB</b><span>页面总大小</span></div>
+  </div>
+</section>
+
+<!-- ===== 代码 ===== -->
+<section id="code" class="wrap">
+  <div class="sec-head">
+    <span class="kicker">Snippet</span>
+    <h2>核心样式</h2>
+    <p>复制这段就能得到一张基础玻璃卡片。</p>
+  </div>
+  <div class="panel">
+    <div class="panel-bar"><i></i><i></i><i></i><em>glass.css</em></div>
+<pre><span class="cmt">/* 一张玻璃卡片需要的全部 */</span>
+.<span class="key">card</span> {
+  <span class="prop">background</span>: <span class="val">linear-gradient(160deg,
+    rgba(255,255,255,.085),
+    rgba(255,255,255,.028))</span>;
+  <span class="prop">border</span>: <span class="val">1px solid rgba(255,255,255,.12)</span>;
+  <span class="prop">border-radius</span>: <span class="val">20px</span>;
+  <span class="prop">backdrop-filter</span>: <span class="val">blur(22px) saturate(150%)</span>;
+  <span class="prop">box-shadow</span>:
+    <span class="val">0 18px 44px rgba(0,0,0,.42)</span>,
+    <span class="val">inset 0 1px 0 rgba(255,255,255,.16)</span>;
+}</pre>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>GLASS · 单页演示</span>
+    <span>纯 HTML / CSS，无框架无构建</span>
+  </div>
+</footer>
+
+</body>
+</html>
